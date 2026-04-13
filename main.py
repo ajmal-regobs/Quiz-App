@@ -1,5 +1,6 @@
-from db import init_db
+from db import init_db, init_attempts_db
 from quiz import add_quiz, remove_quiz, list_quizzes, get_quiz
+from attempt import add_attempt, remove_attempt, list_attempts
 
 
 def print_menu():
@@ -8,7 +9,10 @@ def print_menu():
     print("2. Remove Quiz")
     print("3. List Quizzes")
     print("4. View Quiz")
-    print("5. Exit")
+    print("5. Add Attempt")
+    print("6. Remove Attempt")
+    print("7. List Attempts")
+    print("8. Exit")
     print("====================")
 
 
@@ -107,9 +111,79 @@ def handle_view_quiz():
         print(f"      Answer: {q['correct_option'].upper()}\n")
 
 
+def handle_add_attempt():
+    try:
+        quiz_id = int(input("Enter quiz ID to attempt: ").strip())
+    except ValueError:
+        print("Invalid ID.")
+        return
+
+    quiz = get_quiz(quiz_id)
+    if not quiz:
+        print(f"Quiz {quiz_id} not found.")
+        return
+
+    player_name = input("Player name: ").strip()
+    if not player_name:
+        print("Name cannot be empty.")
+        return
+
+    print(f"\n--- {quiz['title']} ---\n")
+    answers = []
+    for i, q in enumerate(quiz["questions"], 1):
+        print(f"  Q{i}. {q['question_text']}")
+        print(f"      A) {q['option_a']}")
+        print(f"      B) {q['option_b']}")
+        print(f"      C) {q['option_c']}")
+        print(f"      D) {q['option_d']}")
+        ans = input("  Your answer (a/b/c/d): ").strip().lower()
+        while ans not in ("a", "b", "c", "d"):
+            ans = input("  Invalid. Enter (a/b/c/d): ").strip().lower()
+        answers.append({"question_id": q["id"], "selected_option": ans})
+        print()
+
+    result = add_attempt(quiz_id, player_name, answers)
+    print(f"Attempt recorded! Score: {result['score']}/{result['total']}")
+
+
+def handle_remove_attempt():
+    try:
+        attempt_id = int(input("Enter attempt ID to remove: ").strip())
+    except ValueError:
+        print("Invalid ID.")
+        return
+
+    if remove_attempt(attempt_id):
+        print(f"Attempt {attempt_id} removed.")
+    else:
+        print(f"Attempt {attempt_id} not found.")
+
+
+def handle_list_attempts():
+    filter_input = input("Filter by quiz ID (or press Enter for all): ").strip()
+    quiz_id = None
+    if filter_input:
+        try:
+            quiz_id = int(filter_input)
+        except ValueError:
+            print("Invalid ID.")
+            return
+
+    attempts = list_attempts(quiz_id)
+    if not attempts:
+        print("No attempts found.")
+        return
+
+    print(f"\n{'ID':<5} {'Quiz':<20} {'Player':<15} {'Score':<10} {'Date'}")
+    print("-" * 70)
+    for a in attempts:
+        print(f"{a['id']:<5} {a['quiz_title']:<20} {a['player_name']:<15} {a['score']}/{a['total']:<7} {a['attempted_at']}")
+
+
 def main():
     init_db()
-    print("Database initialized.")
+    init_attempts_db()
+    print("Databases initialized.")
 
     while True:
         print_menu()
@@ -124,6 +198,12 @@ def main():
         elif choice == "4":
             handle_view_quiz()
         elif choice == "5":
+            handle_add_attempt()
+        elif choice == "6":
+            handle_remove_attempt()
+        elif choice == "7":
+            handle_list_attempts()
+        elif choice == "8":
             print("Goodbye!")
             break
         else:
